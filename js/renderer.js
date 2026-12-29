@@ -12,6 +12,7 @@
       this.ctx = canvas.getContext('2d');
       this.avatarMode = 'photo'; // 'photo' | 'pixel'
       this.portraitImgs = {};
+      this.sheetImgs = {};
       this.arenaImgs = {};
       this.customAvatars = {}; // key ('local' or peerId or charId) -> HTMLImageElement
       this._preload();
@@ -21,8 +22,13 @@
       for (const c of global.BRAWL_DATA.CHARACTERS) {
         if (c.portrait) {
           const img = new Image();
-          img.src = c.portrait + '?v=1';
+          img.src = c.portrait + '?v=6';
           this.portraitImgs[c.id] = img;
+        }
+        if (c.spriteSheet) {
+          const s = new Image();
+          s.src = c.spriteSheet + '?v=6';
+          this.sheetImgs[c.id] = s;
         }
       }
       for (const a of global.BRAWL_DATA.ARENAS) {
@@ -677,6 +683,54 @@
         ctx.globalAlpha = 1;
       }
 
+      // ── 若角色配備專屬 4x2 多動作精靈表（如 V董安全帽精靈表），直接渲染高精細動畫！ ──
+      const sheetImg = this.sheetImgs[f.char.id];
+      const hasCustomOverride = f.peerId && this.customAvatars[f.peerId] && this.customAvatars[f.peerId].complete && this.customAvatars[f.peerId].naturalWidth > 0;
+      if (sheetImg && sheetImg.complete && sheetImg.naturalWidth > 0 && !hasCustomOverride) {
+        let col = 1, row = 0; // 預設 3/4 帥氣站姿
+        if (f.state === 'hurt' || f.state === 'launched' || f.state === 'down' || f.state === 'ko' || f.state === 'grabbed') {
+          col = 3; row = 1; // 80kg 壺鈴壓頭爆哭！
+        } else if (f.state === 'punch' || f.state === 'kick' || f.state === 'weapon_swing' || f.state === 'special' || (f.state === 'jump' && f.hitDone === 'air_kick')) {
+          col = 2; row = 1; // 黃手套猛力重拳！
+        } else if (f.state === 'walk' || f.state === 'dash' || f.state === 'jump') {
+          const speed = f.state === 'dash' ? 14 : 9;
+          col = (Math.floor(f.animTimer * speed) % 2 === 0) ? 0 : 1;
+          row = 1; // 兩幀狂奔動畫！
+        } else if (f.state === 'guard') {
+          col = 0; row = 0; // 正面防禦裝忙
+        } else if (f.state === 'grabbing') {
+          col = 2; row = 0;
+        }
+
+        const cw = sheetImg.naturalWidth / 4;
+        const ch = sheetImg.naturalHeight / 2;
+        const drawSize = 90;
+        ctx.save();
+        ctx.scale(f.facing, 1);
+        ctx.drawImage(sheetImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 4, drawSize, drawSize);
+        if (f.state === 'guard') {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, -40, 38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (f.weapon) {
+          const wDef = global.BRAWL_DATA.getWeapon(f.weapon.id);
+          ctx.save();
+          ctx.translate(22, -34);
+          ctx.rotate(f.state === 'weapon_swing' ? 0.95 : -0.4);
+          this._drawWeaponShape(ctx, f.weapon.id, wDef);
+          ctx.restore();
+        }
+        ctx.restore();
+        ctx.restore();
+        this._drawOverheadTags(ctx, f, sim, drawX, drawY);
+        return;
+      }
+
       // 倒地 / 擊飛旋轉
       if (f.state === 'down') {
         ctx.translate(0, -8);
@@ -787,10 +841,13 @@
       ctx.restore();
 
       ctx.restore();
+      this._drawOverheadTags(ctx, f, sim, drawX, drawY);
+    }
 
+    _drawOverheadTags(ctx, f, sim, drawX, drawY) {
       // ── 頭頂指示器（名字、P0 炸彈、全場公敵皇冠） ──
       if (f.alive) {
-        const topY = drawY - 76;
+        const topY = drawY - 88;
         ctx.save();
         ctx.textAlign = 'center';
 
