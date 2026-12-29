@@ -68,11 +68,14 @@
         { charId: 'he', nick: '和董', isHuman: false, peerId: null }
       ];
 
+      const b = this.arena.bounds;
+      const zTop = Math.round(b.zMin + (b.zMax - b.zMin) * 0.25);
+      const zBot = Math.round(b.zMin + (b.zMax - b.zMin) * 0.78);
       const spawnPos = [
-        { x: 210, z: 345 },
-        { x: 750, z: 345 },
-        { x: 290, z: 445 },
-        { x: 670, z: 445 }
+        { x: 210, z: zTop },
+        { x: 750, z: zTop },
+        { x: 290, z: zBot },
+        { x: 670, z: zBot }
       ];
 
       for (let i = 0; i < 4; i++) {
