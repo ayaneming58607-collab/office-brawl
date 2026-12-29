@@ -184,25 +184,27 @@
     {
       id: 'ironman',
       code: 'A',
-      name: '鋼鐵人',
-      title: '我，就是鋼鐵人',
-      role: '力量重砲型',
+      name: '赤紅戰神',
+      title: '赤紅機甲騎士',
+      role: '烈焰重甲型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_ironman.png',
+      portrait: 'assets/portraits/char_ironman_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_ironman.png',
+      sheetCol3Mode: 'action',
       stats: { hp: 112, atk: 15, spd: 13, def: 14, grab: 14 },
-      special: { type: 'human_torpedo', name: '方舟反應爐・推進衝撞' },
+      special: { type: 'human_torpedo', name: '赤紅烈焰・光束戰斧斬' },
       pixel: {
-        skin: '#facc15', hair: '#b91c1c', hairStyle: 'helmet',
+        skin: '#f2c4a2', hair: '#3b2417', hairStyle: 'short',
         glasses: 'none', shirt: '#b91c1c', shirtStyle: 'ironman',
         tie: null, pants: '#991b1b', shoes: '#eab308',
-        accent: '#38bdf8', isIronMan: true
+        accent: '#f97316', isIronMan: false
       },
       quotes: {
-        special: ['賈維斯，火力全開！', '推進器超載——衝啊！'],
-        ko: ['任務完成，現場結案！', '這點動能，輕鬆搞定！'],
-        hit: ['裝甲完整度下降 10%！', '賈維斯，重啟護盾！'],
-        win: ['I am Iron Man！這場稽核我過關了！']
+        special: ['全功率輸出——光束戰斧開斬！', '烈焰推進超載——衝啊！'],
+        ko: ['現場結案，完美收官！', '重裝盾擊，輕鬆搞定！'],
+        hit: ['裝甲完整度下降 10%！', '舉起紅金大盾，穩住！'],
+        win: ['赤紅機甲出陣，全場無人能敵！']
       }
     },
     {
