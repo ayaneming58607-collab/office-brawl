@@ -28,7 +28,7 @@
       for (const a of global.BRAWL_DATA.ARENAS) {
         if (a.bgImg) {
           const img = new Image();
-          img.src = a.bgImg + '?v=3';
+          img.src = a.bgImg + '?v=4';
           this.arenaImgs[a.id] = img;
         }
       }
