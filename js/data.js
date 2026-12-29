@@ -238,7 +238,8 @@
       role: '狡猾控場型',
       isNpc: false,
       featured: true,
-      portrait: null,
+      portrait: 'assets/portraits/char_vdong_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_vdong.png',
       stats: { hp: 104, atk: 13, spd: 14, def: 12, grab: 15 },
       special: { type: 'stamp_drop', name: '嘴上核准・天降駁回印' },
       pixel: {
