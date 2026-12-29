@@ -311,7 +311,9 @@
       role: '均衡格鬥型',
       isNpc: false,
       featured: true,
-      portrait: null,
+      portrait: 'assets/portraits/char_chou_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_chou.png',
+      sheetCol3Mode: 'action',
       stats: { hp: 108, atk: 14, spd: 13, def: 13, grab: 14 },
       special: { type: 'tiger_upper', name: '跨國猛虎・昇龍重拳' },
       pixel: {
