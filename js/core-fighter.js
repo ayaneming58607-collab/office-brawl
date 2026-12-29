@@ -44,6 +44,7 @@
       this.comboWindow = 0;
       this.hurtStreak = 0;
       this.invulnTimer = 0;
+      this.grabImmuneTimer = 0;
       this.specialCd = 0;
       this.hitDone = false;
       this.attackId = 0;
@@ -98,6 +99,7 @@
     update(dt, input, sim) {
       this.animTimer += dt;
       if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.grabImmuneTimer > 0) this.grabImmuneTimer = Math.max(0, this.grabImmuneTimer - dt);
       if (this.specialCd > 0) this.specialCd = Math.max(0, this.specialCd - dt);
       if (this.comboWindow > 0) this.comboWindow = Math.max(0, this.comboWindow - dt);
       else this.comboStep = 0;
@@ -352,7 +354,8 @@
     _onStateEnd(sim) {
       if (this.state === 'down') {
         this.hurtStreak = 0;
-        this.invulnTimer = this.char.id === 'hank' ? 1.55 : 1.35;
+        this.invulnTimer = this.char.id === 'hank' ? 1.65 : 1.45;
+        this.grabImmuneTimer = Math.max(this.grabImmuneTimer, 3.5);
         this.enterState('idle', 0);
       } else if (this.state === 'grabbing') {
         const victim = sim.fighters[this.grabTargetIdx];
@@ -458,8 +461,8 @@
       } else {
         // 進入攻擊範圍！
         this.facing = dx >= 0 ? 1 : -1;
-        if (target.state === 'down' && !this.weapon && Math.random() < 0.16) {
-          out.punch = true; // 抓起來摔！
+        if (target.state === 'down' && target.grabImmuneTimer <= 0 && !this.weapon && Math.random() < 0.05) {
+          out.punch = true; // 偶爾抓起來摔（絕不無限連摔！）
         } else if (this.specialCd <= 0 && Math.random() < 0.025) {
           out.special = true;
         } else if (Math.random() < 0.085) {
