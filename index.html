@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>熱血社畜行進曲：4人無差別大亂鬥</title>
+  <link rel="stylesheet" href="css/style.css?v=1" />
+</head>
+<body>
+  <!-- 手機直向提示遮罩（引導橫屏展示） -->
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱↻</div>
+      <h2>請將手機轉為橫向（Landscape）</h2>
+      <p>《熱血社畜行進曲》採用 16:9 寬螢幕亂鬥視野，<br>橫拿手機可享最佳虛擬搖桿與全場視野！</p>
+      <button id="btn-force-play" class="btn-secondary">我知道了，先繼續</button>
+    </div>
+  </div>
+
+  <!-- 頂部工具列（大廳用） -->
+  <header id="top-bar" class="top-bar">
+    <div class="brand">
+      <span class="badge-retro">FC 熱血行進曲致敬</span>
+      <h1>熱血社畜行進曲：大亂鬥</h1>
+      <span class="sub-tag">嚴禁小團體・4人純 FFA 混戰</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-avatar-mode" class="btn-chip" title="切換真實頭像/16-bit像素臉">👤 頭像：照片</button>
+      <button id="btn-bgm" class="btn-chip">🎵 BGM：開</button>
+      <button id="btn-mute" class="btn-chip">🔊 音效：開</button>
+      <button id="btn-fullscreen" class="btn-chip">⛶ 全螢幕</button>
+    </div>
+  </header>
+
+  <!-- ==================== 大廳畫面 ==================== -->
+  <main id="screen-lobby" class="screen-lobby">
+    <div class="lobby-grid">
+      <!-- 左欄：玩家設定、上傳大頭照與角色挑選 -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. 選擇同事角色 & 上傳大頭照</h2>
+          <span class="hint">11 位同事含「老油條 Hank」</span>
+        </div>
+
+        <div class="profile-row">
+          <div class="upload-preview-wrap">
+            <img id="my-avatar-preview" class="avatar-preview" alt="我的頭像" />
+            <label for="input-avatar-file" class="btn-upload">📷 上傳大頭照</label>
+            <input id="input-avatar-file" type="file" accept="image/*" hidden />
+            <button id="btn-clear-avatar" class="btn-mini hidden" title="清除自訂照片">✕</button>
+          </div>
+          <div class="profile-inputs">
+            <label class="field-label">你的場上暱稱</label>
+            <input id="input-nick" class="text-input" type="text" maxlength="10" placeholder="輸入暱稱（選填）" />
+            <div id="char-detail-box" class="char-detail-box"></div>
+          </div>
+        </div>
+
+        <div id="char-grid" class="char-grid"></div>
+      </section>
+
+      <!-- 右欄：主場選擇、跨裝置 P2P 連線與賽事藍圖 -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 選擇大亂鬥主場</h2>
+          <span class="hint">首發主打：EVOASIS 充電站稽核</span>
+        </div>
+        <div id="arena-list" class="arena-list"></div>
+
+        <div class="divider"></div>
+
+        <div class="panel-head">
+          <h2>3. 單人開打 ／ PC・手機跨裝置 P2P 連線</h2>
+          <span class="hint">不支援同機同打，空位 AI 自動補滿</span>
+        </div>
+
+        <div class="mode-actions">
+          <button id="btn-start-single" class="btn-primary btn-big">🔥 單人立刻開打（1P vs 3 AI）</button>
+          <div class="online-row">
+            <button id="btn-create-room" class="btn-accent">🌐 建立 P2P 亂鬥房</button>
+            <input id="input-room-code" class="text-input code-input" type="text" maxlength="4" placeholder="4碼房號" />
+            <button id="btn-join-room" class="btn-secondary">加入房間</button>
+          </div>
+        </div>
+
+        <!-- 連線房間狀態區 -->
+        <div id="online-panel" class="online-panel hidden">
+          <div class="room-banner">
+            <div>房號：<strong id="lbl-room-code">----</strong></div>
+            <div class="room-btns">
+              <button id="btn-copy-link" class="btn-mini">🔗 複製邀請連結</button>
+              <button id="btn-leave-room" class="btn-mini btn-danger">離開</button>
+            </div>
+          </div>
+          <div id="room-members" class="room-members"></div>
+          <button id="btn-host-start" class="btn-primary btn-big hidden">🚀 房主開始 4 人大亂鬥！</button>
+          <p id="lbl-wait-host" class="wait-msg hidden">等待房主開始對戰…</p>
+        </div>
+        <div id="net-status" class="net-status"></div>
+
+        <!-- 行進曲四項目路線圖 -->
+        <div class="roadmap-box">
+          <div class="roadmap-title">🏆《熱血社畜行進曲》四項目藍圖</div>
+          <div id="roadmap-list" class="roadmap-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="controls-guide">
+      <span><strong>PC 操作：</strong><strong>WASD</strong> 移動（雙擊或 Shift / 數字 6 衝刺）｜<strong>右側數字鍵：</strong><strong>1</strong> 拳・撿武器・抓倒地對手｜<strong>2</strong> 腳・丟武器・摔人｜<strong>3 / 0 / 空白鍵</strong> 跳躍・飛踢｜<strong>4</strong> 防禦(裝忙)｜<strong>5</strong> 必殺技</span>
+    </footer>
+  </main>
+
+  <!-- ==================== 戰鬥畫面（PC + 手機橫向全螢幕） ==================== -->
+  <section id="screen-game" class="screen-game hidden">
+    <!-- 頂部細長 4 人 FFA 狀態列 -->
+    <div id="hud-bar" class="hud-bar">
+      <div id="hud-fighters" class="hud-fighters"></div>
+      <div class="hud-center">
+        <div id="hud-timer" class="hud-timer">90</div>
+        <div id="hud-arena-name" class="hud-arena-name">充電站稽核</div>
+      </div>
+      <div class="hud-tools">
+        <button id="btn-game-bgm" class="btn-hud" title="BGM">🎵</button>
+        <button id="btn-game-exit" class="btn-hud btn-danger" title="返回大廳">✕</button>
+      </div>
+    </div>
+
+    <!-- 政治突發事件跑馬燈橫幅 -->
+    <div id="event-banner" class="event-banner hidden">
+      <strong id="event-title"></strong>
+      <span id="event-sub"></span>
+    </div>
+
+    <!-- 16:9 遊戲畫布容器 -->
+    <div class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540"></canvas>
+
+      <!-- 賽前宮鬥對話框（可一鍵跳過） -->
+      <div id="intro-box" class="intro-box hidden">
+        <div class="intro-portrait-wrap">
+          <img id="intro-avatar" class="intro-avatar" alt="" />
+        </div>
+        <div class="intro-body">
+          <div id="intro-name" class="intro-name"></div>
+          <div id="intro-text" class="intro-text"></div>
+        </div>
+        <button id="btn-skip-intro" class="btn-skip">略過 ▶</button>
+      </div>
+
+      <!-- 賽後宮鬥頒獎台 -->
+      <div id="result-modal" class="result-modal hidden">
+        <div class="result-card">
+          <h2 id="result-title">🏆 本場大亂鬥總冠軍</h2>
+          <div id="result-rankings" class="result-rankings"></div>
+          <div class="awards-title">🎭 辦公室政治毒舌副獎</div>
+          <div id="result-awards" class="result-awards"></div>
+          <div class="result-actions">
+            <button id="btn-rematch" class="btn-primary">🔥 原班人馬再打一場</button>
+            <button id="btn-back-lobby" class="btn-secondary">回大廳換場地 / 角色</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手機橫向多點觸控虛擬控制器（自動於觸控裝置顯示，PC 亦可手動切換預覽） -->
+    <div id="mobile-controls" class="mobile-controls">
+      <div id="joy-zone" class="joy-zone">
+        <div class="joy-base">
+          <div id="joy-knob" class="joy-knob"></div>
+        </div>
+        <span class="joy-hint">推底衝刺</span>
+      </div>
+
+      <div class="action-pad">
+        <button id="m-btn-special" class="m-btn m-special">必殺</button>
+        <button id="m-btn-guard" class="m-btn m-guard">防/裝忙</button>
+        <button id="m-btn-jump" class="m-btn m-jump">跳</button>
+        <button id="m-btn-punch" class="m-btn m-punch">拳/抓</button>
+        <button id="m-btn-kick" class="m-btn m-kick">腳/丟</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PeerJS（用於跨裝置 PC/手機免主機 P2P 連線，離線單人模式不受影響） -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/data.js?v=1"></script>
+  <script src="js/politics.js?v=1"></script>
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/input.js?v=2"></script>
+  <script src="js/core-fighter.js?v=1"></script>
+  <script src="js/modes/mode_brawl.js?v=1"></script>
+  <script src="js/sim.js?v=1"></script>
+  <script src="js/renderer.js?v=1"></script>
+  <script src="js/net.js?v=1"></script>
+  <script src="js/ui.js?v=1"></script>
+</body>
+</html>
