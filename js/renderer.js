@@ -22,12 +22,12 @@
       for (const c of global.BRAWL_DATA.CHARACTERS) {
         if (c.portrait) {
           const img = new Image();
-          img.src = c.portrait + '?v=7';
+          img.src = c.portrait + '?v=8';
           this.portraitImgs[c.id] = img;
         }
         if (c.spriteSheet) {
           const s = new Image();
-          s.src = c.spriteSheet + '?v=7';
+          s.src = c.spriteSheet + '?v=8';
           this.sheetImgs[c.id] = s;
         }
       }
