@@ -70,14 +70,18 @@
       card.dataset.id = c.id;
 
       const thumbWrap = document.createElement('div');
-      const img = document.createElement('img');
-      img.className = 'char-thumb';
-      img.src = c.portrait + '?v=1';
-      img.alt = c.name;
-      img.onerror = () => {
-        img.replaceWith(makeFallbackBadge(c));
-      };
-      thumbWrap.appendChild(img);
+      if (c.portrait) {
+        const img = document.createElement('img');
+        img.className = 'char-thumb';
+        img.src = c.portrait + '?v=2';
+        img.alt = c.name;
+        img.onerror = () => {
+          img.replaceWith(makeFallbackBadge(c));
+        };
+        thumbWrap.appendChild(img);
+      } else {
+        thumbWrap.appendChild(makeFallbackBadge(c));
+      }
 
       card.innerHTML = '';
       card.appendChild(thumbWrap);
@@ -114,11 +118,14 @@
     if (state.customAvatarDataUrl) {
       prev.src = state.customAvatarDataUrl;
       $('btn-clear-avatar').classList.remove('hidden');
-    } else {
-      prev.src = c.portrait + '?v=1';
+    } else if (c.portrait) {
+      prev.src = c.portrait + '?v=2';
       prev.onerror = () => {
         prev.removeAttribute('src');
       };
+      $('btn-clear-avatar').classList.add('hidden');
+    } else {
+      prev.removeAttribute('src');
       $('btn-clear-avatar').classList.add('hidden');
     }
 
