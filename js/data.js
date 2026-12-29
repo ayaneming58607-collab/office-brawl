@@ -557,8 +557,8 @@
       shortName: '充電站稽核',
       subtitle: '首發主場・快充槍線與缺失區大亂鬥',
       bgImg: 'assets/arenas/arena_charging.png',
-      // 2.5D 可行走區域（邏輯畫布 960x540）
-      bounds: { xMin: 56, xMax: 904, zMin: 278, zMax: 500 },
+      // 2.5D 可行走區域（精準對齊實景像素版水泥停車格地坪）
+      bounds: { xMin: 56, xMax: 904, zMin: 405, zMax: 512 },
       ringOutEdges: true, // 左右邊界車道紅線被打飛會扣血彈回
       ringOutLabel: '衝出車道紅線！',
       ringOutDmg: 10,
