@@ -526,57 +526,58 @@
       ctx.restore();
     }
 
-    // ── 快打旋風 ZERO 風格：角色眼神長條特寫 Cut-In（約 1 秒） ──
+    // ── 快打旋風 ZERO 風格：角色眼神長條特寫 Cut-In（0.5s 定格＋1.45s 華麗演出） ──
     _drawCutIn(ctx, c) {
       const elapsed = c.maxLife - c.life;
-      const enterP = Math.min(1, elapsed / 0.14); // 0.14s 高速滑入
-      const exitP = Math.min(1, c.life / 0.18);   // 最後 0.18s 俐落收束淡出
+      const enterP = Math.min(1, elapsed / 0.12); // 0.12s 極速切入
+      const exitP = Math.min(1, c.life / 0.20);   // 最後 0.20s 俐落收束
       const alpha = Math.min(1, enterP) * exitP;
-      const bandH = 112 * (0.35 + 0.65 * exitP);
-      const midY = 178;
+      const bandH = 148 * (0.25 + 0.75 * exitP);
+      const midY = 215;
       const topY = midY - bandH / 2;
 
       ctx.save();
-      // 1. 全畫面短暫暗轉閃光（超必殺魄力！）
-      if (elapsed < 0.28) {
-        ctx.fillStyle = `rgba(2, 6, 23, ${(0.52 * (1 - elapsed / 0.28)).toFixed(2)})`;
+      // 1. 全畫面超必殺暗轉＋閃白（前 0.5 秒定格時最濃）
+      if (elapsed < 0.55) {
+        const dim = elapsed < 0.08 ? 0.80 : 0.62 * (1 - Math.max(0, elapsed - 0.35) / 0.20);
+        ctx.fillStyle = elapsed < 0.06 ? 'rgba(255, 255, 255, 0.55)' : `rgba(2, 6, 23, ${dim.toFixed(2)})`;
         ctx.fillRect(0, 0, 960, 540);
       }
 
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
 
-      // 2. 斜角長條特寫裁切遮罩（經典格鬥遊戲斜切條）
-      const skew = 22;
-      const slideX = (1 - enterP) * -420;
+      // 2. 斜角長條特寫裁切遮罩
+      const skew = 26;
+      const slideX = (1 - enterP) * -520;
       ctx.save();
       ctx.translate(slideX, 0);
       ctx.beginPath();
-      ctx.moveTo(0, topY + skew * 0.4);
-      ctx.lineTo(960, topY - skew * 0.4);
-      ctx.lineTo(960, topY + bandH - skew * 0.4);
-      ctx.lineTo(0, topY + bandH + skew * 0.4);
+      ctx.moveTo(0, topY + skew * 0.45);
+      ctx.lineTo(960, topY - skew * 0.45);
+      ctx.lineTo(960, topY + bandH - skew * 0.45);
+      ctx.lineTo(0, topY + bandH + skew * 0.45);
       ctx.closePath();
       ctx.clip();
 
-      // 深色底＋角色主題色動態漸層
+      // 高飽和背景底＋角色主題色
       const bg = ctx.createLinearGradient(0, topY, 960, topY + bandH);
-      bg.addColorStop(0, '#020617');
-      bg.addColorStop(0.55, c.color || '#0ea5e9');
-      bg.addColorStop(1, '#0f172a');
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(0.5, c.color || '#f97316');
+      bg.addColorStop(1, '#020617');
       ctx.fillStyle = bg;
-      ctx.fillRect(0, topY - 20, 960, bandH + 40);
+      ctx.fillRect(0, topY - 24, 960, bandH + 48);
 
-      // 高速流動速度線（Street Fighter Alpha 風味）
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      const offset = (elapsed * 1800) % 240;
-      for (let i = 0; i < 14; i++) {
-        const ly = topY + ((i * 19) % Math.max(10, bandH));
-        const lx = ((i * 173 + offset) % 1160) - 200;
-        const lw = 90 + (i % 4) * 55;
-        ctx.fillRect(lx, ly, lw, i % 3 === 0 ? 4 : 2);
+      // 高速動態速度線
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+      const offset = (elapsed * 2200) % 240;
+      for (let i = 0; i < 18; i++) {
+        const ly = topY + ((i * 17) % Math.max(10, bandH));
+        const lx = ((i * 157 + offset) % 1180) - 200;
+        const lw = 110 + (i % 4) * 65;
+        ctx.fillRect(lx, ly, lw, i % 3 === 0 ? 5 : 2);
       }
 
-      // 3. 角色「眼神特寫」長條局部放大截圖！
+      // 3. 角色「眉眼特寫」長條超大清晰截圖！
       let img = null;
       if (c.peerId && this.customAvatars[c.peerId] && this.customAvatars[c.peerId].complete && this.customAvatars[c.peerId].naturalWidth > 0) {
         img = this.customAvatars[c.peerId];
@@ -587,49 +588,54 @@
       if (img) {
         const iw = img.naturalWidth;
         const ih = img.naturalHeight;
-        // 精準裁切臉部「眉眼區」（高度 26%~64%），橫向放大呈現銳利眼神殺！
-        const sx = iw * 0.08;
-        const sw = iw * 0.84;
-        const sy = ih * 0.25;
-        const sh = ih * 0.38;
-        const eyeBoxW = 360;
+        // 精準鎖定眉眼區（y: 26% ~ 53%），橫向大圖清晰呈現銳利眼神！
+        const sx = iw * 0.14;
+        const sw = iw * 0.72;
+        const sy = ih * 0.26;
+        const sh = ih * 0.27;
+        const eyeBoxW = 420;
         ctx.save();
-        ctx.drawImage(img, sx, sy, sw, sh, 28, topY - 4, eyeBoxW, bandH + 8);
-        // 眼神特寫右側做自然暗部漸層融合
-        const fade = ctx.createLinearGradient(28 + eyeBoxW - 90, 0, 28 + eyeBoxW, 0);
-        fade.addColorStop(0, 'rgba(15,23,42,0)');
-        fade.addColorStop(1, 'rgba(15,23,42,0.92)');
-        ctx.fillStyle = fade;
-        ctx.fillRect(28 + eyeBoxW - 90, topY - 10, 96, bandH + 20);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, sx, sy, sw, sh, 16, topY - 6, eyeBoxW, bandH + 12);
+        // 眼神框右側斜切白光分隔線
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(16 + eyeBoxW + 8, topY - 12);
+        ctx.lineTo(16 + eyeBoxW - 14, topY + bandH + 12);
+        ctx.stroke();
         ctx.restore();
       }
 
       // 4. 右側超必殺技大字招牌
       ctx.textAlign = 'left';
-      const textX = img ? 378 : 64;
-      ctx.font = '900 15px "Noto Sans TC", sans-serif';
+      const textX = img ? 454 : 64;
+      ctx.font = '900 17px "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#fef08a';
-      ctx.fillText(`★ SUPER COMBO — ${c.name}`, textX, topY + 34);
-
-      ctx.font = 'italic 900 32px "Noto Sans TC", sans-serif';
-      ctx.lineWidth = 6;
       ctx.strokeStyle = '#020617';
-      ctx.strokeText(`⚡ ${c.moveName}！`, textX, topY + 78);
+      ctx.lineWidth = 4;
+      ctx.strokeText(`★ SUPER COMBO — ${c.name}`, textX, topY + 46);
+      ctx.fillText(`★ SUPER COMBO — ${c.name}`, textX, topY + 46);
+
+      ctx.font = 'italic 900 34px "Noto Sans TC", sans-serif';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#020617';
+      ctx.strokeText(`⚡ ${c.moveName}！`, textX, topY + 98);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`⚡ ${c.moveName}！`, textX, topY + 78);
+      ctx.fillText(`⚡ ${c.moveName}！`, textX, topY + 98);
 
       ctx.restore();
 
-      // 上下金色銳利光條邊框
+      // 上下雙層白金發光邊框
       ctx.save();
       ctx.translate(slideX, 0);
       ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(0, topY + skew * 0.4);
-      ctx.lineTo(960, topY - skew * 0.4);
-      ctx.moveTo(0, topY + bandH + skew * 0.4);
-      ctx.lineTo(960, topY + bandH - skew * 0.4);
+      ctx.moveTo(0, topY + skew * 0.45);
+      ctx.lineTo(960, topY - skew * 0.45);
+      ctx.moveTo(0, topY + bandH + skew * 0.45);
+      ctx.lineTo(960, topY + bandH - skew * 0.45);
       ctx.stroke();
       ctx.restore();
 
