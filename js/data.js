@@ -263,7 +263,9 @@
       role: '極速連踢型',
       isNpc: false,
       featured: true,
-      portrait: null,
+      portrait: 'assets/portraits/char_he_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_he.png',
+      sheetCol3Mode: 'action',
       stats: { hp: 98, atk: 13, spd: 16, def: 11, grab: 13 },
       special: { type: 'mach_kick', name: '南國極速・馬赫旋風踢' },
       pixel: {
@@ -287,7 +289,9 @@
       role: '重裝坦克型',
       isNpc: false,
       featured: true,
-      portrait: null,
+      portrait: 'assets/portraits/char_tian_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_tian.png',
+      sheetCol3Mode: 'action',
       stats: { hp: 122, atk: 14, spd: 11, def: 16, grab: 15 },
       special: { type: 'giant_swing', name: '苦幹實幹・廠長旋風掃' },
       pixel: {
@@ -337,7 +341,9 @@
       role: '戰術控場型',
       isNpc: false,
       featured: true,
-      portrait: null,
+      portrait: 'assets/portraits/char_lee_pixel.png',
+      spriteSheet: 'assets/sprites/sheet_lee.png',
+      sheetCol3Mode: 'action',
       stats: { hp: 104, atk: 14, spd: 13, def: 12, grab: 13 },
       special: { type: 'tactical_burst', name: '軍師神算・氣場震爆' },
       pixel: {
