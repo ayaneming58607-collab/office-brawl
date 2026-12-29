@@ -33,7 +33,7 @@
     },
     taiji_deflect: {
       id: 'taiji_deflect',
-      style: '太極推手・完美甩鍋',
+      style: '太極推手・四兩撥千斤',
       color: '#fbbf24',
       glow: '#fef3c7',
       dmg: 16,
@@ -42,11 +42,11 @@
       knockback: 490,
       cooldown: 5.0,
       deflects: true,
-      desc: '擺出老江湖太極架勢震開周圍所有人與武器，順手把鍋甩給對手！'
+      desc: '擺出沉穩太極架勢震開周圍所有人與武器，順勢化解攻勢！'
     },
     oily_slide: {
       id: 'oily_slide',
-      style: '滑水摸魚・油條滑壘',
+      style: '身法滑步・靈巧閃避',
       color: '#f59e0b',
       glow: '#fef08a',
       dmg: 14,
@@ -56,7 +56,7 @@
       cooldown: 4.8,
       dashSpeed: 540,
       invuln: 0.45,
-      desc: '極低身位高速滑鏟並附帶短暫無敵，沿途把所有同事絆倒在地！'
+      desc: '低身位高速滑步並附帶短暫無敵，靈巧穿梭全場！'
     },
     human_torpedo: {
       id: 'human_torpedo',
@@ -209,14 +209,14 @@
       id: 'hank',
       code: 'K',
       name: 'Hank',
-      title: '資深老油條',
-      role: '滑溜反擊型',
+      title: '資深前輩',
+      role: '太極反擊型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_hank.png',
+      portrait: null,
       stats: { hp: 108, atk: 12, spd: 14, def: 15, grab: 15 },
-      special: { type: 'taiji_deflect', name: '太極推手・完美甩鍋' },
-      altSpecial: { type: 'oily_slide', name: '滑水摸魚・油條滑壘' },
+      special: { type: 'taiji_deflect', name: '太極推手・四兩撥千斤' },
+      altSpecial: { type: 'oily_slide', name: '身法滑步・靈巧閃避' },
       pixel: {
         skin: '#ecc19c', hair: '#27272a', hairStyle: 'slick_oily',
         glasses: 'tinted', shirt: '#0f766e', shirtStyle: 'polo',
@@ -224,10 +224,10 @@
         accent: '#fbbf24', hasThermos: true
       },
       quotes: {
-        special: ['照 SOP 走就好，這題先還給你！', '別急，先喝口茶冷靜一下～'],
-        ko: ['哎呀，不小心就撿到尾刀了～', '這就是職場養生之道！'],
-        hit: ['哎喲閃到腰了，要申請工傷啦！', '慢一點，有話好好說嘛！'],
-        win: ['穩穩打、慢慢混，最後贏的還是老江湖！']
+        special: ['照 SOP 走就好，四兩撥千斤！', '別急，先喝口茶冷靜一下～'],
+        ko: ['穩紮穩打，順手收官！', '經驗就是最好的防禦！'],
+        hit: ['慢一點，有話好好說嘛！', '這招力道挺紮實的！'],
+        win: ['沉住氣慢慢打，笑到最後才是贏家！']
       }
     },
     {
@@ -238,7 +238,7 @@
       role: '狡猾控場型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_vdong.png',
+      portrait: null,
       stats: { hp: 104, atk: 13, spd: 14, def: 12, grab: 15 },
       special: { type: 'stamp_drop', name: '嘴上核准・天降駁回印' },
       pixel: {
@@ -262,7 +262,7 @@
       role: '極速連踢型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_he.png',
+      portrait: null,
       stats: { hp: 98, atk: 13, spd: 16, def: 11, grab: 13 },
       special: { type: 'mach_kick', name: '南國極速・馬赫旋風踢' },
       pixel: {
@@ -286,7 +286,7 @@
       role: '重裝坦克型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_tian.png',
+      portrait: null,
       stats: { hp: 122, atk: 14, spd: 11, def: 16, grab: 15 },
       special: { type: 'giant_swing', name: '苦幹實幹・廠長旋風掃' },
       pixel: {
@@ -310,7 +310,7 @@
       role: '均衡格鬥型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_chou.png',
+      portrait: null,
       stats: { hp: 108, atk: 14, spd: 13, def: 13, grab: 14 },
       special: { type: 'tiger_upper', name: '跨國猛虎・昇龍重拳' },
       pixel: {
@@ -334,7 +334,7 @@
       role: '戰術控場型',
       isNpc: false,
       featured: true,
-      portrait: 'assets/portraits/char_lee.png',
+      portrait: null,
       stats: { hp: 104, atk: 14, spd: 13, def: 12, grab: 13 },
       special: { type: 'tactical_burst', name: '軍師神算・氣場震爆' },
       pixel: {
