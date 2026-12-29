@@ -25,7 +25,7 @@
       this.isHuman = !!(opts && opts.isHuman);
       this.slotColor = ['#38bdf8', '#f97316', '#22c55e', '#e879f9'][idx % 4];
 
-      this.maxHp = charData.stats.hp || 108;
+      this.maxHp = Math.round((charData.stats.hp || 108) * 2.5);
       this.hp = this.maxHp;
       this.alive = true;
 
@@ -42,6 +42,7 @@
       this.animTimer = 0;
       this.comboStep = 0;
       this.comboWindow = 0;
+      this.hurtStreak = 0;
       this.invulnTimer = 0;
       this.specialCd = 0;
       this.hitDone = false;
@@ -350,13 +351,15 @@
 
     _onStateEnd(sim) {
       if (this.state === 'down') {
-        this.invulnTimer = this.char.id === 'hank' ? 1.05 : 0.75;
+        this.hurtStreak = 0;
+        this.invulnTimer = this.char.id === 'hank' ? 1.55 : 1.35;
         this.enterState('idle', 0);
       } else if (this.state === 'grabbing') {
         const victim = sim.fighters[this.grabTargetIdx];
         if (victim && victim.state === 'grabbed') sim.throwGrabbedVictim(this, victim);
         else this.enterState('idle', 0);
       } else if (['punch', 'kick', 'weapon_swing', 'special', 'hurt'].includes(this.state)) {
+        if (this.state !== 'hurt') this.hurtStreak = 0;
         this.enterState(this.y > 0 ? 'jump' : 'idle', 0);
       }
     }
@@ -455,15 +458,15 @@
       } else {
         // 進入攻擊範圍！
         this.facing = dx >= 0 ? 1 : -1;
-        if (target.state === 'down' && !this.weapon && Math.random() < 0.25) {
+        if (target.state === 'down' && !this.weapon && Math.random() < 0.16) {
           out.punch = true; // 抓起來摔！
-        } else if (this.specialCd <= 0 && Math.random() < 0.05) {
+        } else if (this.specialCd <= 0 && Math.random() < 0.025) {
           out.special = true;
-        } else if (Math.random() < 0.14) {
+        } else if (Math.random() < 0.085) {
           out.punch = true;
-        } else if (Math.random() < 0.08) {
+        } else if (Math.random() < 0.05) {
           out.kick = true;
-        } else if (Math.random() < 0.04) {
+        } else if (Math.random() < 0.03) {
           out.guard = true;
         }
       }
