@@ -235,10 +235,11 @@
 
     findGrabbableTarget(actor) {
       let best = null;
-      let bestD = 66;
+      let bestD = 62;
       for (const other of this.fighters) {
         if (other.idx === actor.idx || !other.alive) continue;
-        if (other.state !== 'down' && other.state !== 'hurt') continue;
+        if (other.invulnTimer > 0 || other.grabImmuneTimer > 0) continue;
+        if (other.state !== 'down') continue;
         const d = Math.hypot(other.x - actor.x, (other.z - actor.z) * 1.6);
         if (d < bestD) {
           bestD = d;
@@ -270,6 +271,7 @@
 
       victim.grabbedByIdx = -1;
       victim.lastAttackerIdx = holder.idx;
+      victim.grabImmuneTimer = 5.0; // 被摔後 5 秒內絕對免疫再次被抓，徹底杜絕無限連摔！
       victim.enterState('launched', 0.72);
       victim.vx = holder.facing * 480;
       victim.vy = 340;
