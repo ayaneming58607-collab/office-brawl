@@ -571,19 +571,19 @@
     {
       id: 'boardroom',
       num: 2,
-      name: '會議室長桌擂台大亂鬥',
-      shortName: '會議室擂台',
-      subtitle: '高壓決戰・摺疊椅與老闆巡堂',
+      name: 'EVOASIS 綠能展場・參展大亂鬥',
+      shortName: '綠能展場擂台',
+      subtitle: '展場焦點・摺疊椅與貴賓巡攤',
       bgImg: 'assets/arenas/arena_boardroom.png',
-      bounds: { xMin: 72, xMax: 888, zMin: 274, zMax: 498 },
+      bounds: { xMin: 72, xMax: 888, zMin: 418, zMax: 514 },
       ringOutEdges: true,
-      ringOutLabel: '摔下會議桌！',
+      ringOutLabel: '衝出展場紅線！',
       ringOutDmg: 12,
-      weapons: ['chair', 'keyboard', 'coffee', 'clipboard'],
+      weapons: ['chair', 'cable', 'clipboard', 'coffee'],
       signatureEvent: 'boss_patrol',
       floorAccent: '#f59e0b',
       bgmTempo: 1.08,
-      desc: '在高級會議室開一場不用寫會議紀錄的無差別對決！把對手摔出邊界、小心老闆巡堂！'
+      desc: '萬眾矚目的 GREEN ENERGY 綠能大展主攤位！在超充展示機前展開無差別對決，小心老闆與貴賓隨時巡攤！'
     },
     {
       id: 'rooftop',
