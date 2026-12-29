@@ -28,7 +28,7 @@
       for (const a of global.BRAWL_DATA.ARENAS) {
         if (a.bgImg) {
           const img = new Image();
-          img.src = a.bgImg + '?v=1';
+          img.src = a.bgImg + '?v=3';
           this.arenaImgs[a.id] = img;
         }
       }
@@ -142,8 +142,14 @@
       ctx.restore();
     }
 
-    // ── 場地繪製（EVOASIS 充電站實景像素化 / 會議室 / 頂樓天台） ──
+    // ── 場地繪製（優先使用高畫質 16-bit 像素圖，未載入時才顯示備援繪製） ──
     _drawArena(ctx, arena, tick) {
+      const img = this.arenaImgs[arena.id];
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, 0, 0, 960, 540);
+        this._drawEdgeLines(ctx, arena);
+        return;
+      }
       if (arena.id === 'charging') {
         this._drawChargingStation(ctx, tick);
         return;
@@ -152,14 +158,7 @@
         this._drawBoardroom(ctx, tick);
         return;
       }
-      // 頂樓天台：優先使用已生成的 16-bit 像素圖
-      const img = this.arenaImgs[arena.id];
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, 0, 0, 960, 540);
-      } else {
-        this._drawRooftopFallback(ctx);
-      }
-      // 畫左右邊界警戒線
+      this._drawRooftopFallback(ctx);
       this._drawEdgeLines(ctx, arena);
     }
 
