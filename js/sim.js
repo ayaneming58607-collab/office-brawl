@@ -390,7 +390,7 @@
       const wDef = isWeapon ? global.BRAWL_DATA.getWeapon(actor.weapon.id) : null;
 
       const range = isWeapon ? wDef.range : (isKick ? 70 : 60);
-      const baseDmg = isWeapon ? wDef.dmg : (isKick ? 12 : (isFinisher ? 11 : 7));
+      const baseDmg = isWeapon ? Math.round(wDef.dmg * 0.78) : (isKick ? 9 : (isFinisher ? 8 : 5));
       const dmg = Math.round(baseDmg * actor.getAtkMul());
       const launch = isKick || isFinisher || (isWeapon && wDef.knockback >= 380);
       const kb = isWeapon ? wDef.knockback : (isKick ? 390 : (isFinisher ? 340 : 120));
@@ -430,7 +430,7 @@
         const dz = Math.abs(target.z - actor.z);
         if (dx >= -12 && dx <= 64 && dz <= 30 && Math.abs(target.y - actor.y) < 44) {
           actor.hitDone = true;
-          this.damageFighter(target, Math.round(13 * actor.getAtkMul()), actor.idx, {
+          this.damageFighter(target, Math.round(9 * actor.getAtkMul()), actor.idx, {
             launch: true,
             kbX: actor.facing * 410,
             kbY: 300,
@@ -442,7 +442,7 @@
     }
 
     resolveSpecialHit(actor, sp) {
-      const dmg = Math.round(sp.dmg * actor.getAtkMul());
+      const dmg = Math.round(sp.dmg * 0.78 * actor.getAtkMul());
       for (const target of this.fighters) {
         if (target.idx === actor.idx || !target.alive || target.invulnTimer > 0) continue;
         if (target.state === 'grabbed') continue;
@@ -519,13 +519,18 @@
           const bonus = isPublicEnemy ? 100 : 50;
           attacker.kos++;
           attacker.score += bonus;
-          this.addFloat(attacker.x, attacker.z, 76, `擊倒 +${bonus}！`, '#4ade80', 15);
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + 30);
+          this.addFloat(attacker.x, attacker.z, 76, `擊倒 +${bonus}！回血+30`, '#4ade80', 15);
         }
         return;
       }
 
       if (!opts.silent) {
-        if (opts.launch) {
+        // 連吃 3 下自動觸發吹飛保護，防止被牆角或多人圍毆無限連死
+        target.hurtStreak = (target.hurtStreak || 0) + 1;
+        const forceLaunch = opts.launch || target.hurtStreak >= 3;
+        if (forceLaunch) {
+          target.hurtStreak = 0;
           target.enterState('launched', 0.62);
           target.vx = opts.kbX || (-target.facing * 320);
           target.vy = opts.kbY || 300;
@@ -533,11 +538,11 @@
           this.addShake(6);
           this.emit(opts.stamp ? 'stamp' : 'heavy', { idx: target.idx });
         } else {
-          target.enterState('hurt', 0.24);
+          target.enterState('hurt', 0.22);
           target.vx = opts.kbX ? opts.kbX * 0.45 : (-target.facing * 90);
           this.emit(opts.stamp ? 'stamp' : 'punch', { idx: target.idx });
         }
-        this.addFloat(target.x, target.z, target.y + 58, opts.label || `-${finalDmg}`, opts.launch ? '#fde047' : '#ffffff', opts.launch ? 15 : 13);
+        this.addFloat(target.x, target.z, target.y + 58, opts.label || `-${finalDmg}`, forceLaunch ? '#fde047' : '#ffffff', forceLaunch ? 15 : 13);
       }
     }
 
