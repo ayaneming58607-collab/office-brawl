@@ -22,12 +22,12 @@
       for (const c of global.BRAWL_DATA.CHARACTERS) {
         if (c.portrait) {
           const img = new Image();
-          img.src = c.portrait + '?v=6';
+          img.src = c.portrait + '?v=7';
           this.portraitImgs[c.id] = img;
         }
         if (c.spriteSheet) {
           const s = new Image();
-          s.src = c.spriteSheet + '?v=6';
+          s.src = c.spriteSheet + '?v=7';
           this.sheetImgs[c.id] = s;
         }
       }
@@ -688,10 +688,16 @@
       const hasCustomOverride = f.peerId && this.customAvatars[f.peerId] && this.customAvatars[f.peerId].complete && this.customAvatars[f.peerId].naturalWidth > 0;
       if (sheetImg && sheetImg.complete && sheetImg.naturalWidth > 0 && !hasCustomOverride) {
         let col = 1, row = 0; // 預設 3/4 帥氣站姿
+        const col3IsAction = f.char.sheetCol3Mode === 'action';
+        let tiltHurt = false;
         if (f.state === 'hurt' || f.state === 'launched' || f.state === 'down' || f.state === 'ko' || f.state === 'grabbed') {
-          col = 3; row = 1; // 80kg 壺鈴壓頭爆哭！
-        } else if (f.state === 'punch' || f.state === 'kick' || f.state === 'weapon_swing' || f.state === 'special' || (f.state === 'jump' && f.hitDone === 'air_kick')) {
-          col = 2; row = 1; // 黃手套猛力重拳！
+          if (col3IsAction) { col = 0; row = 0; tiltHurt = true; }
+          else { col = 3; row = 1; } // 專屬受擊搞笑姿勢（如 80kg 壺鈴壓頭）
+        } else if (f.state === 'special' || (f.state === 'jump' && col3IsAction)) {
+          col = col3IsAction ? 3 : 2;
+          row = 1; // 專屬跳躍/必殺大招姿勢（如球棒躍擊！）
+        } else if (f.state === 'punch' || f.state === 'kick' || f.state === 'weapon_swing' || (f.state === 'jump' && f.hitDone === 'air_kick')) {
+          col = 2; row = 1; // 猛力重拳！
         } else if (f.state === 'walk' || f.state === 'dash' || f.state === 'jump') {
           const speed = f.state === 'dash' ? 14 : 9;
           col = (Math.floor(f.animTimer * speed) % 2 === 0) ? 0 : 1;
@@ -706,6 +712,11 @@
         const ch = sheetImg.naturalHeight / 2;
         const drawSize = 90;
         ctx.save();
+        if (tiltHurt) {
+          ctx.translate(0, f.state === 'down' ? -14 : -34);
+          ctx.rotate(f.state === 'down' ? f.facing * Math.PI * 0.45 : -f.facing * 0.35);
+          ctx.translate(0, 34);
+        }
         ctx.scale(f.facing, 1);
         ctx.drawImage(sheetImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 4, drawSize, drawSize);
         if (f.state === 'guard') {
