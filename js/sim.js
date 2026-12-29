@@ -151,8 +151,8 @@
     }
 
     showCutIn(fighter, moveName, color) {
-      this.hitstop = Math.max(this.hitstop, 0.24); // 快打旋風 ZERO 超必殺瞬間暗轉頓幀！
-      this.addShake(7);
+      this.hitstop = Math.max(this.hitstop, 0.50); // 快打旋風 ZERO 超必殺 0.5 秒暗轉定格！
+      this.addShake(9);
       this.cutIn = {
         fighterIdx: fighter.idx,
         charId: fighter.char.id,
@@ -161,8 +161,8 @@
         name: fighter.nick || fighter.char.name,
         moveName,
         color: color || '#38bdf8',
-        life: 1.05,
-        maxLife: 1.05
+        life: 1.45,
+        maxLife: 1.45
       };
     }
 
