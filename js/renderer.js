@@ -15,6 +15,11 @@
       this.sheetImgs = {};
       this.arenaImgs = {};
       this.customAvatars = {}; // key ('local' or peerId or charId) -> HTMLImageElement
+      // 離屏畫布：用於 100% 精準純白輪廓閃白（Hit Flash）
+      this._flashCanvas = document.createElement('canvas');
+      this._flashCanvas.width = 128;
+      this._flashCanvas.height = 128;
+      this._flashCtx = this._flashCanvas.getContext('2d');
       this._preload();
     }
 
@@ -104,7 +109,7 @@
         else this._drawFighter(ctx, item.obj, sim);
       }
 
-      // 4. 爆炸與衝擊波特效
+      // 4. 爆炸、刀光軌跡（Layer 5）、火花（Layer 6）、飛散辦公紙片與碎片（Layer 7）
       for (const ex of sim.explosions) {
         const p = 1 - ex.life / ex.maxLife;
         const r = ex.r * (0.4 + p * 0.9);
@@ -120,18 +125,119 @@
         ctx.restore();
       }
 
-      // 5. 浮動傷害與垃圾話文字
+      // Layer 5: Slash / Impact Arc VFX
+      for (const sl of (sim.slashes || [])) {
+        const p = 1 - sl.life / sl.maxLife;
+        const alpha = Math.max(0, sl.life / sl.maxLife);
+        ctx.save();
+        ctx.translate(sl.x, sl.z - sl.y);
+        ctx.rotate(sl.angle);
+        ctx.scale(sl.dir || 1, 1);
+        ctx.globalAlpha = alpha;
+        // 發光弧形刀光/拳風軌跡
+        ctx.strokeStyle = sl.color || '#fef08a';
+        ctx.lineWidth = (sl.starburst ? 10 : 6) * (1 - p * 0.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-sl.radius * 0.35, 0, sl.radius * (0.75 + p * 0.35), -1.05, 1.05);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = (sl.starburst ? 4 : 2.5) * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(-sl.radius * 0.35, 0, sl.radius * (0.75 + p * 0.35), -0.85, 0.85);
+        ctx.stroke();
+        // 重擊／必殺漫畫星芒衝擊點
+        if (sl.starburst) {
+          ctx.fillStyle = '#ffffff';
+          const sr = sl.radius * 0.52 * (1 - p * 0.4);
+          ctx.beginPath();
+          for (let k = 0; k < 12; k++) {
+            const a = (Math.PI * 2 * k) / 12;
+            const rad = k % 2 === 0 ? sr : sr * 0.34;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Layer 6: High-velocity Sparks
+      for (const sp of (sim.sparks || [])) {
+        const alpha = Math.max(0, Math.min(1, sp.life / 0.18));
+        const spd = Math.hypot(sp.vx, sp.vy) || 1;
+        const dx = (sp.vx / spd) * sp.len;
+        const dy = (-sp.vy / spd) * sp.len;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = sp.color || '#fef08a';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.z - sp.y);
+        ctx.lineTo(sp.x - dx, sp.z - sp.y - dy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Layer 7: Debris（飛散辦公文件 A4 紙片 / 護盾碎片 / KO 金星）
+      for (const d of (sim.debris || [])) {
+        const alpha = Math.max(0, Math.min(1, d.life / 0.35));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(d.x, d.z - d.y);
+        ctx.rotate(d.rot);
+        if (d.kind === 'paper') {
+          // 社畜飛散 A4 文件紙（帶細字線）
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1;
+          ctx.fillRect(-7, -9, 14, 18);
+          ctx.strokeRect(-7, -9, 14, 18);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(-4, -5, 8, 2);
+          ctx.fillRect(-4, -1, 6, 2);
+          ctx.fillRect(-4, 3, 7, 2);
+        } else if (d.kind === 'star') {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let k = 0; k < 10; k++) {
+            const a = (Math.PI * 2 * k) / 10 - Math.PI / 2;
+            const rad = k % 2 === 0 ? 7 : 3.2;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = d.color || '#38bdf8';
+          ctx.fillRect(-4, -4, 8, 8);
+        }
+        ctx.restore();
+      }
+
+      // Layer 8: 彈跳傷害數字與垃圾話浮字（Scale Bounce + 分級配色）
       for (const fl of sim.floats) {
-        const alpha = Math.min(1, fl.life / (fl.maxLife * 0.45));
+        const elapsed = fl.maxLife - fl.life;
+        const alpha = Math.min(1, fl.life / (fl.maxLife * 0.4));
+        const popScale = elapsed < 0.14
+          ? (1 + Math.sin((elapsed / 0.14) * Math.PI) * (fl.tier === 'crit' ? 0.65 : (fl.tier === 'heavy' ? 0.42 : 0.22)))
+          : 1;
         ctx.save();
         ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(fl.x, fl.z - fl.y);
+        ctx.scale(popScale, popScale);
         ctx.font = `900 ${fl.size || 14}px "Noto Sans TC", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = fl.tier === 'crit' ? 5 : 4;
         ctx.strokeStyle = '#0f172a';
-        ctx.strokeText(fl.text, fl.x, fl.z - fl.y);
+        ctx.strokeText(fl.text, 0, 0);
         ctx.fillStyle = fl.color || '#ffffff';
-        ctx.fillText(fl.text, fl.x, fl.z - fl.y);
+        ctx.fillText(fl.text, 0, 0);
         ctx.restore();
       }
 
@@ -817,7 +923,20 @@
           ctx.translate(0, 34);
         }
         ctx.scale(f.facing, 1);
-        ctx.drawImage(sheetImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 4, drawSize, drawSize);
+        if (f.hitFlashTimer > 0) {
+          // Layer 2: 離屏純白剪影閃白（Hit Flash 85~120ms）
+          const fc = this._flashCtx;
+          fc.clearRect(0, 0, 128, 128);
+          fc.globalCompositeOperation = 'source-over';
+          fc.drawImage(sheetImg, col * cw, row * ch, cw, ch, 0, 0, 128, 128);
+          fc.globalCompositeOperation = 'source-atop';
+          fc.fillStyle = '#ffffff';
+          fc.fillRect(0, 0, 128, 128);
+          fc.globalCompositeOperation = 'source-over';
+          ctx.drawImage(this._flashCanvas, -drawSize / 2, -drawSize + 4, drawSize, drawSize);
+        } else {
+          ctx.drawImage(sheetImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 4, drawSize, drawSize);
+        }
         if (f.state === 'guard') {
           ctx.strokeStyle = '#38bdf8';
           ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
@@ -948,6 +1067,14 @@
       ctx.strokeStyle = f.slotColor;
       ctx.lineWidth = 3;
       ctx.stroke();
+      // 非精靈表角色的受擊純白閃光（Layer 2 Hit Flash）
+      if (f.hitFlashTimer > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, headY, headR + 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-14, -37 - bob, 28, 24);
+      }
       ctx.restore();
 
       ctx.restore();
