@@ -21,6 +21,9 @@
       this.weaponSeq = 0;
       this.floats = [];
       this.explosions = [];
+      this.slashes = [];
+      this.sparks = [];
+      this.debris = [];
       this.events = []; // transient audio/FX events
       this.activeEvent = null;
       this.introLines = [];
@@ -48,6 +51,9 @@
       this.weaponSeq = 0;
       this.floats = [];
       this.explosions = [];
+      this.slashes = [];
+      this.sparks = [];
+      this.debris = [];
       this.events = [];
       this.activeEvent = null;
       this.cutIn = null;
@@ -127,16 +133,84 @@
       this.shake = Math.max(this.shake, amt);
     }
 
-    addFloat(x, z, y, text, color, size) {
+    addFloat(x, z, y, text, color, size, tier) {
       if (!text) return;
+      // 垂直錯開避免同一位置傷害數字重疊
+      let staggerY = 0;
+      for (const existing of this.floats) {
+        if (Math.abs(existing.x - x) < 42 && Math.abs((existing.z - existing.y) - (z - y - staggerY)) < 20) {
+          staggerY += 20;
+        }
+      }
       this.floats.push({
-        x, z, y,
+        x: x + (Math.random() - 0.5) * 14,
+        z,
+        y: y + staggerY,
         text,
         color: color || '#ffffff',
         size: size || 14,
-        life: 1.05,
-        maxLife: 1.05
+        tier: tier || 'normal', // 'light' | 'heavy' | 'crit' | 'heal' | 'guard'
+        life: tier === 'crit' ? 1.25 : 1.05,
+        maxLife: tier === 'crit' ? 1.25 : 1.05
       });
+    }
+
+    // ── 8 層打擊感統一發射器：刀光弧線 + 火花 + 飛散辦公紙片/碎片 ──
+    spawnHitJuice(x, z, y, dir, tier, accentColor) {
+      const hitY = y + 36;
+      const isCrit = tier === 'crit' || tier === 'ko';
+      const isHeavy = tier === 'heavy' || isCrit;
+
+      // Layer 5: Slash / Impact Arc VFX (110~160ms)
+      this.slashes.push({
+        x: x + (dir || 1) * 8,
+        z,
+        y: hitY,
+        dir: dir || 1,
+        angle: (Math.random() - 0.5) * 0.7,
+        radius: isCrit ? 62 : (isHeavy ? 46 : 30),
+        color: accentColor || (isCrit ? '#f97316' : (isHeavy ? '#facc15' : '#e0f2fe')),
+        starburst: isHeavy,
+        life: isCrit ? 0.16 : (isHeavy ? 0.14 : 0.11),
+        maxLife: isCrit ? 0.16 : (isHeavy ? 0.14 : 0.11)
+      });
+
+      // Layer 6: High-velocity Sparks (6~14 streaks)
+      const sparkCount = tier === 'ko' ? 16 : (isCrit ? 14 : (isHeavy ? 10 : 6));
+      for (let i = 0; i < sparkCount; i++) {
+        const ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45;
+        const spd = (isHeavy ? 260 : 170) + Math.random() * 220;
+        this.sparks.push({
+          x, z, y: hitY,
+          vx: Math.cos(ang) * spd + (dir || 0) * 80,
+          vy: Math.sin(ang) * spd * 0.75 + 70,
+          color: isCrit ? (i % 2 === 0 ? '#fef08a' : '#f97316') : (i % 2 === 0 ? '#ffffff' : '#fde047'),
+          len: isHeavy ? 14 : 9,
+          life: 0.16 + Math.random() * 0.12,
+          maxLife: 0.28
+        });
+      }
+
+      // Layer 7: Debris (飛散辦公文件紙片 / 護盾碎片 / KO 金星)
+      if (isHeavy || tier === 'guard') {
+        const count = tier === 'ko' ? 10 : (isCrit ? 7 : (tier === 'guard' ? 5 : 4));
+        for (let i = 0; i < count; i++) {
+          const kind = tier === 'guard' ? 'shard' : (tier === 'ko' && i % 2 === 0 ? 'star' : 'paper');
+          this.debris.push({
+            kind,
+            x: x + (Math.random() - 0.5) * 18,
+            z: z + (Math.random() - 0.5) * 10,
+            y: hitY + Math.random() * 14,
+            vx: ((Math.random() - 0.5) * 260) + (dir || 0) * 110,
+            vy: 160 + Math.random() * 220,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 16,
+            color: kind === 'shard' ? '#38bdf8' : (kind === 'star' ? '#facc15' : '#f8fafc'),
+            life: kind === 'paper' ? (0.85 + Math.random() * 0.45) : (0.55 + Math.random() * 0.25),
+            maxLife: 1.25
+          });
+        }
+      }
     }
 
     addExplosion(x, z, color, radius) {
@@ -185,8 +259,11 @@
 
       if (this.phase !== 'playing') return;
 
-      // 更新浮字、爆炸、震動與 Cut-in
-      if (this.shake > 0) this.shake = Math.max(0, this.shake - 34 * dt);
+      // 更新浮字、爆炸、刀光、火花、碎片、震動與 Cut-in（即使在 hitstop 期間也保持流暢衰減）
+      if (this.shake > 0) {
+        this.shake *= Math.pow(0.0025, dt);
+        if (this.shake < 0.25) this.shake = 0;
+      }
       if (this.cutIn) {
         this.cutIn.life -= dt;
         if (this.cutIn.life <= 0) this.cutIn = null;
@@ -194,7 +271,7 @@
       for (let i = this.floats.length - 1; i >= 0; i--) {
         const fl = this.floats[i];
         fl.life -= dt;
-        fl.y += 28 * dt;
+        fl.y += 30 * dt;
         if (fl.life <= 0) this.floats.splice(i, 1);
       }
       for (let i = this.explosions.length - 1; i >= 0; i--) {
@@ -202,10 +279,43 @@
         ex.life -= dt;
         if (ex.life <= 0) this.explosions.splice(i, 1);
       }
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        this.slashes[i].life -= dt;
+        if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
+      }
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const sp = this.sparks[i];
+        sp.life -= dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= Math.pow(0.08, dt);
+        sp.vy -= 420 * dt;
+        if (sp.life <= 0) this.sparks.splice(i, 1);
+      }
+      for (let i = this.debris.length - 1; i >= 0; i--) {
+        const d = this.debris[i];
+        d.life -= dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.rot += d.vrot * dt;
+        const grav = d.kind === 'paper' ? 380 : 980;
+        d.vy -= grav * dt;
+        if (d.kind === 'paper') d.vx *= Math.pow(0.25, dt);
+        if (d.y <= 0) {
+          d.y = 0;
+          d.vy = Math.abs(d.vy) * (d.kind === 'paper' ? 0.15 : 0.42);
+          d.vx *= 0.65;
+          d.vrot *= 0.5;
+        }
+        if (d.life <= 0) this.debris.splice(i, 1);
+      }
 
-      // Hitstop 打擊頓幀
+      // Hitstop 打擊頓幀（同時遞減閃白避免卡白）
       if (this.hitstop > 0) {
         this.hitstop -= dt;
+        for (const f of this.fighters) {
+          if (f.hitFlashTimer > 0) f.hitFlashTimer = Math.max(0, f.hitFlashTimer - dt * 0.6);
+        }
         return;
       }
 
@@ -413,7 +523,9 @@
             kbX: actor.facing * kb,
             kbY: launch ? 310 : 0,
             label: wDef && wDef.stampText ? wDef.stampText : null,
-            stamp: !!(wDef && wDef.stampText)
+            stamp: !!(wDef && wDef.stampText),
+            tier: launch ? 'heavy' : 'light',
+            fxColor: wDef ? wDef.color : null
           });
         }
       }
@@ -465,7 +577,9 @@
             kbY: sp.launchY || 350,
             label: sp.stampText || `${sp.style}！`,
             stamp: !!sp.stampText,
-            breakGuard: true
+            breakGuard: true,
+            tier: 'crit',
+            fxColor: sp.color
           });
         }
       }
@@ -482,9 +596,14 @@
       if (target.state === 'guard' && !opts.breakGuard) {
         const chip = Math.max(1, Math.round(rawDmg * 0.25));
         target.hp = Math.max(1, target.hp - chip);
-        target.vx = (opts.kbX ? Math.sign(opts.kbX) : -target.facing) * 110;
+        const dir = opts.kbX ? Math.sign(opts.kbX) : -target.facing;
+        target.vx = dir * 125;
+        target.hitFlashTimer = 0.06;
+        this.hitstop = Math.max(this.hitstop, 0.025);
+        this.addShake(2.5);
+        this.spawnHitJuice(target.x, target.z, target.y, dir, 'guard', '#38bdf8');
         this.emit('guard', { idx: target.idx });
-        this.addFloat(target.x, target.z, target.y + 56, `防禦 -${chip}`, '#93c5fd', 12);
+        this.addFloat(target.x, target.z, target.y + 56, `防禦 -${chip}`, '#93c5fd', 13, 'guard');
         return;
       }
 
@@ -510,22 +629,25 @@
         }
       }
 
-      // 受擊反應與打擊感
+      // 受擊反應與 8 層分級打擊感
+      const hitDir = opts.kbX ? Math.sign(opts.kbX) : -target.facing;
       if (target.hp <= 0) {
         target.alive = false;
+        target.hitFlashTimer = 0.14;
         target.enterState('ko', 0);
-        this.hitstop = 0.085;
-        this.addShake(12);
+        this.hitstop = 0.11;
+        this.addShake(16);
+        this.spawnHitJuice(target.x, target.z, target.y, hitDir, 'ko', '#ef4444');
         this.emit('ko', { idx: target.idx });
-        this.addExplosion(target.x, target.z, '#ef4444', 64);
-        this.addFloat(target.x, target.z, target.y + 68, 'K.O. 下班啦！', '#facc15', 17);
+        this.addExplosion(target.x, target.z, '#ef4444', 68);
+        this.addFloat(target.x, target.z, target.y + 68, 'K.O. 下班啦！', '#facc15', 20, 'crit');
         if (attacker && attacker.idx !== target.idx) {
           const isPublicEnemy = this.activeEvent && this.activeEvent.id === 'public_enemy' && this.activeEvent.leaderIdx === target.idx;
           const bonus = isPublicEnemy ? 100 : 50;
           attacker.kos++;
           attacker.score += bonus;
           attacker.hp = Math.min(attacker.maxHp, attacker.hp + 30);
-          this.addFloat(attacker.x, attacker.z, 76, `擊倒 +${bonus}！回血+30`, '#4ade80', 15);
+          this.addFloat(attacker.x, attacker.z, 76, `擊倒 +${bonus}！回血+30`, '#4ade80', 15, 'heal');
         }
         return;
       }
@@ -534,20 +656,37 @@
         // 連吃 3 下自動觸發吹飛保護，防止被牆角或多人圍毆無限連死
         target.hurtStreak = (target.hurtStreak || 0) + 1;
         const forceLaunch = opts.launch || target.hurtStreak >= 3;
+        const tier = opts.tier || (forceLaunch ? 'heavy' : 'light');
+        const isCrit = tier === 'crit';
+
+        // Layer 2: Hit Flash（輕擊 85ms / 重擊&必殺 120ms）
+        target.hitFlashTimer = isCrit ? 0.12 : (forceLaunch ? 0.11 : 0.085);
+
         if (forceLaunch) {
           target.hurtStreak = 0;
           target.enterState('launched', 0.62);
           target.vx = opts.kbX || (-target.facing * 320);
           target.vy = opts.kbY || 300;
-          this.hitstop = 0.042;
-          this.addShake(6);
+          // Layer 1 & 4: Hitstop + Trauma Shake
+          this.hitstop = Math.max(this.hitstop, isCrit ? 0.072 : 0.055);
+          this.addShake(isCrit ? 12 : 8);
           this.emit(opts.stamp ? 'stamp' : 'heavy', { idx: target.idx });
         } else {
           target.enterState('hurt', 0.22);
-          target.vx = opts.kbX ? opts.kbX * 0.45 : (-target.facing * 90);
+          target.vx = opts.kbX ? opts.kbX * 0.55 : (-target.facing * 125);
+          this.hitstop = Math.max(this.hitstop, 0.028);
+          this.addShake(3);
           this.emit(opts.stamp ? 'stamp' : 'punch', { idx: target.idx });
         }
-        this.addFloat(target.x, target.z, target.y + 58, opts.label || `-${finalDmg}`, forceLaunch ? '#fde047' : '#ffffff', forceLaunch ? 15 : 13);
+
+        // Layer 5, 6, 7: Slash + Sparks + Debris
+        this.spawnHitJuice(target.x, target.z, target.y, hitDir, tier, opts.fxColor);
+
+        // Layer 8: 彈跳傷害數字（輕/重/暴擊分色分級）
+        const numColor = isCrit ? '#fb923c' : (forceLaunch ? '#fde047' : '#ffffff');
+        const numSize = isCrit ? 20 : (forceLaunch ? 17 : 14);
+        const label = opts.label ? `${opts.label} -${finalDmg}` : (isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`);
+        this.addFloat(target.x, target.z, target.y + 58, label, numColor, numSize, tier);
       }
     }
 
@@ -614,6 +753,7 @@
           state: f.state,
           animTimer: Math.round(f.animTimer * 100) / 100,
           invulnTimer: Math.round(f.invulnTimer * 100) / 100,
+          hitFlashTimer: Math.round(f.hitFlashTimer * 100) / 100,
           specialCd: Math.round(f.specialCd * 10) / 10,
           weapon: f.weapon,
           score: f.score,
@@ -629,8 +769,11 @@
         })),
         floats: this.floats.map(fl => ({
           x: Math.round(fl.x), z: Math.round(fl.z), y: Math.round(fl.y),
-          text: fl.text, color: fl.color, size: fl.size, life: fl.life, maxLife: fl.maxLife
+          text: fl.text, color: fl.color, size: fl.size, tier: fl.tier, life: fl.life, maxLife: fl.maxLife
         })),
+        slashes: this.slashes,
+        sparks: this.sparks,
+        debris: this.debris,
         explosions: this.explosions,
         rankings: this.phase === 'over' ? this.rankings.map(f => ({
           idx: f.idx, charId: f.char.id, nick: f.nick, peerId: f.peerId, score: f.score, kos: f.kos, alive: f.alive
@@ -652,6 +795,9 @@
       this.activeEvent = snap.activeEvent || null;
       this.weapons = snap.weapons || [];
       this.floats = snap.floats || [];
+      this.slashes = snap.slashes || [];
+      this.sparks = snap.sparks || [];
+      this.debris = snap.debris || [];
       this.explosions = snap.explosions || [];
 
       const data = global.BRAWL_DATA;
