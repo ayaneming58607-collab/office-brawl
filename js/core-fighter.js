@@ -44,6 +44,7 @@
       this.comboWindow = 0;
       this.hurtStreak = 0;
       this.invulnTimer = 0;
+      this.hitFlashTimer = 0;
       this.grabImmuneTimer = 0;
       this.specialCd = 0;
       this.hitDone = false;
@@ -99,6 +100,7 @@
     update(dt, input, sim) {
       this.animTimer += dt;
       if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.hitFlashTimer > 0) this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
       if (this.grabImmuneTimer > 0) this.grabImmuneTimer = Math.max(0, this.grabImmuneTimer - dt);
       if (this.specialCd > 0) this.specialCd = Math.max(0, this.specialCd - dt);
       if (this.comboWindow > 0) this.comboWindow = Math.max(0, this.comboWindow - dt);
